@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="自律打卡">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>自律打卡 · 健身练字</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#1a1a2e;color:#eee;padding:0 0 80px;min-height:100vh;-webkit-font-smoothing:antialiased}
+        ::-webkit-scrollbar{display:none}
+        .header{background:linear-gradient(135deg,#16213e,#0f3460);padding:20px 20px 60px;position:relative;overflow:hidden}
+        .header::before{content:'';position:absolute;top:-50%;right:-30%;width:300px;height:300px;background:radial-gradient(circle,rgba(233,69,96,0.15),transparent 70%);border-radius:50%}
+        .header-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+        .header h1{font-size:28px;font-weight:700;background:linear-gradient(135deg,#e94560,#ff6b8a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .header .subtitle{font-size:14px;color:#aaa;margin-top:2px}
+        .reset-btn{background:rgba(255,255,255,0.1);border:none;color:#aaa;padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer}
+        .reset-btn:active{background:rgba(255,255,255,0.2)}
+        .date-strip{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;margin-top:-30px;position:relative;z-index:2;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+        .date-strip::-webkit-scrollbar{display:none}
+        .date-item{flex:0 0 44px;height:58px;background:#1e2749;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;scroll-snap-align:start;cursor:pointer;border:2px solid transparent}
+        .date-item .dw{font-size:10px;color:#666}
+        .date-item .dn{font-size:17px;font-weight:600}
+        .date-item .dt{width:5px;height:5px;border-radius:50%;background:#666;margin-top:1px}
+        .date-item.active{border-color:#e94560;background:linear-gradient(180deg,rgba(233,69,96,0.15),transparent)}
+        .date-item.active .dn{color:#e94560}
+        .date-item.today{border-color:#f39c12}
+        .date-item.today .dn{color:#f39c12}
+        .date-item.past-done .dt{background:#2ecc71}
+        .date-label{text-align:center;padding:14px 20px 6px;font-size:15px;color:#aaa;font-weight:500}
+        .habits{padding:6px 16px;display:flex;flex-direction:column;gap:12px}
+        .habit-card{background:#1e2749;border-radius:16px;padding:16px 18px;box-shadow:0 4px 20px rgba(0,0,0,0.3);position:relative;overflow:hidden}
+        .habit-card::before{content:'';position:absolute;left:0;top:0;height:100%;width:4px}
+        .habit-card.fitness::before{background:linear-gradient(180deg,#e94560,#ff8a5c)}
+        .habit-card.cali::before{background:linear-gradient(180deg,#667eea,#764ba2)}
+        .habit-card .tr{display:flex;justify-content:space-between;align-items:flex-start}
+        .habit-card .lf{display:flex;align-items:center;gap:10px}
+        .habit-card .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+        .habit-card.fitness .ic{background:linear-gradient(135deg,#e94560,#ff8a5c)}
+        .habit-card.cali .ic{background:linear-gradient(135deg,#667eea,#764ba2)}
+        .habit-card .nm{font-size:17px;font-weight:600}
+        .habit-card .sk{font-size:12px;color:#aaa;margin-top:2px}
+        .habit-card .sk strong{color:#f39c12}
+        .ck{width:52px;height:52px;border-radius:50%;border:3px solid #666;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:24px;color:transparent;transition:all .3s;flex-shrink:0}
+        .ck.done{border-color:#2ecc71;background:linear-gradient(135deg,#2ecc71,#27ae60);color:#fff;box-shadow:0 0 20px rgba(46,204,113,0.4)}
+        .ck:active{transform:scale(.9)}
+        .dr{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+        .dtag{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,0.06);padding:5px 10px;border-radius:16px;font-size:12px;color:#aaa;cursor:pointer;border:1px solid transparent}
+        .dtag.sel{border-color:#e94560;color:#e94560;background:rgba(233,69,96,0.12)}
+        .dtag.sel.g{border-color:#2ecc71;color:#2ecc71;background:rgba(46,204,113,0.1)}
+        .durr{margin-top:10px;display:flex;align-items:center;gap:10px}
+        .durr label{font-size:12px;color:#aaa;white-space:nowrap}
+        .durr input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:#444;border-radius:2px;outline:none}
+        .durr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#e94560;cursor:pointer}
+        .durr .vl{font-size:14px;font-weight:600;min-width:45px;text-align:right}
+        .stats-section{padding:16px}
+        .stats-section h3,.chart-section h3,.tls h3{font-size:16px;margin-bottom:12px;color:#aaa;display:flex;align-items:center;gap:8px}
+        .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .scard{background:#1e2749;border-radius:14px;padding:14px;text-align:center}
+        .scard .num{font-size:28px;font-weight:700}
+        .scard .num.co{color:#e94560}
+        .scard .num.c2{color:#667eea}
+        .scard .num.c3{color:#f39c12}
+        .scard .lb{font-size:12px;color:#aaa;margin-top:4px}
+        .chart-section{padding:16px}
+        .cgrid{display:flex;gap:6px;align-items:flex-end;height:120px;padding:0 4px}
+        .cbw{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+        .cb{width:100%;max-width:28px;border-radius:6px 6px 2px 2px;min-height:4px}
+        .cb.f{background:linear-gradient(180deg,#e94560,#ff8a5c)}
+        .cb.c{background:linear-gradient(180deg,#667eea,#764ba2)}
+        .cbw .dl{font-size:10px;color:#666}
+        .tl{padding:16px}
+        .tli{display:flex;align-items:center;gap:12px;background:#1e2749;border-radius:12px;padding:12px 14px}
+        .tli .tlii{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+        .tli .tlii.f{background:rgba(233,69,96,0.2)}
+        .tli .tlii.c{background:rgba(102,126,234,0.2)}
+        .tli .tlif{flex:1}
+        .tli .tlif .tlt{font-size:14px;font-weight:500}
+        .tli .tlif .tlsb{font-size:12px;color:#666;margin-top:2px}
+        .tli .tltm{font-size:11px;color:#666}
+        .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);z-index:100;align-items:center;justify-content:center;padding:20px}
+        .modal-overlay.s{display:flex}
+        .modal{background:#16213e;border-radius:20px;padding:24px;width:100%;max-width:360px;max-height:80vh;overflow-y:auto}
+        .modal h2{font-size:20px;margin-bottom:16px;text-align:center}
+        .modal label{display:block;font-size:14px;color:#aaa;margin:12px 0 6px}
+        .modal input[type=time],.modal select{width:100%;padding:12px 14px;background:#1e2749;border:1px solid #444;border-radius:10px;color:#eee;font-size:16px;outline:none}
+        .modal select option{background:#16213e}
+        .modal .br{display:flex;gap:10px;margin-top:20px}
+        .modal .br button{flex:1;padding:12px;border-radius:10px;border:none;font-size:16px;font-weight:600;cursor:pointer}
+        .modal .bc{background:rgba(255,255,255,0.1);color:#aaa}
+        .modal .bs{background:linear-gradient(135deg,#e94560,#ff6b8a);color:#fff}
+        .tr{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+        .toggle{width:48px;height:28px;background:#444;border-radius:14px;position:relative;cursor:pointer}
+        .toggle.on{background:#2ecc71}
+        .toggle::after{content:'';position:absolute;width:24px;height:24px;background:#fff;border-radius:50%;top:2px;left:2px}
+        .toggle.on::after{transform:translateX(20px)}
+        .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:#0f3460;color:#eee;padding:12px 24px;border-radius:30px;font-size:14px;opacity:0;transition:all .3s;z-index:50;pointer-events:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.4)}
+        .toast.s{opacity:1;transform:translateX(-50%) translateY(0)}
+        .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#16213e;display:flex;border-top:1px solid rgba(255,255,255,0.05);padding-bottom:env(safe-area-inset-bottom,0);z-index:10}
+        .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 0 6px;background:none;border:none;color:#666;font-size:10px;cursor:pointer}
+        .bottom-nav button .ni{font-size:22px;margin-bottom:2px}
+        .bottom-nav button.a{color:#e94560}
+        .tabs{display:block}
+        .tabs.h{display:none}
+        .empty-state{text-align:center;padding:40px 20px;color:#666;font-size:15px}
+        .empty-state .big{font-size:48px;margin-bottom:12px}
+    </style>
+</head>
+<body>
+
+<div id="tab-today" class="tabs">
+    <div class="header">
+        <div class="header-top">
+            <div><h1>🏋️ 自律打卡</h1><div class="subtitle">每一次坚持都算数</div></div>
+            <button class="reset-btn" onclick="openSettings()">⚙️ 设置</button>
+        </div>
+    </div>
+    <div class="date-strip" id="dateStrip"></div>
+    <div class="date-label" id="dateLabel"></div>
+    <div class="habits" id="habitCards"></div>
+    <div class="stats-section">
+        <h3>📊 本月统计</h3>
+        <div class="stats-grid">
+            <div class="scard"><div class="num co" id="sFd">0</div><div class="lb">健身天数</div></div>
+            <div class="scard"><div class="num c2" id="sCd">0</div><div class="lb">练字天数</div></div>
+            <div class="scard"><div class="num c3" id="sFh">0</div><div class="lb">健身时长(h)</div></div>
+            <div class="scard"><div class="num c3" id="sCh">0</div><div class="lb">练字时长(h)</div></div>
+        </div>
+    </div>
+    <div class="chart-section">
+        <h3>📈 本周趋势</h3>
+        <div class="cgrid" id="weeklyChart"></div>
+    </div>
+</div>
+
+<div id="tab-timeline" class="tabs h">
+    <div class="header" style="padding-bottom:20px">
+        <div class="header-top"><h1 style="font-size:22px">📜 打卡记录</h1></div>
+    </div>
+    <div class="tl" style="padding-top:0"><div class="timeline" id="timelineList"></div></div>
+</div>
+
+<!-- Settings -->
+<div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+        <h2>⚙️ 提醒设置</h2>
+        <label>💪 健身固定提醒</label>
+        <input type="time" id="ft1" value="08:00">
+        <input type="time" id="ft2" value="18:00" style="margin-top:8px">
+        <label>🖊️ 练字固定提醒</label>
+        <input type="time" id="ct1" value="20:00">
+        <input type="time" id="ct2" value="21:30" style="margin-top:8px">
+        <div class="tr" style="margin-top:12px">
+            <label>间隔提醒（未运动时）</label>
+            <div class="toggle" id="intervalToggle" onclick="toggleInt()"></div>
+        </div>
+        <label style="margin-top:8px;font-size:13px;color:#666">每N分钟提醒一次</label>
+        <select id="intervalMin">
+            <option value="15">15分钟</option>
+            <option value="30" selected>30分钟</option>
+            <option value="45">45分钟</option>
+            <option value="60">60分钟</option>
+        </select>
+        <div class="tr">
+            <label>练字间隔提醒</label>
+            <div class="toggle" id="caliIntervalToggle" onclick="toggleCInt()"></div>
+        </div>
+        <label style="margin-top:4px;font-size:13px;color:#666">每60分钟提醒练字</label>
+        <div class="br">
+            <button class="bc" onclick="closeSettings()">取消</button>
+            <button class="bs" onclick="saveSettings()">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="bottom-nav">
+    <button class="a" id="navToday" onclick="switchTab('today')"><span class="ni">🏠</span>首页</button>
+    <button id="navTimeline" onclick="switchTab('timeline')"><span class="ni">📜</span>记录</button>
+</div>
+
+<script>
+// === Data ===
+const H = { fitness:{nm:'健身',ic:'💪',tp:'fitness',tags:['🏃跑步','🏋️力量','🧘拉伸','🚴单车','🏊游泳','⚡HIIT']}, caligraphy:{nm:'练字',ic:'🖊️',tp:'cali',tags:['📖临帖','✍️自由书写','🖌️毛笔','🔤英文']} };
+const D = ['日','一','二','三','四','五','六'];
+let D1 = JSON.parse(localStorage.getItem('hd'))||{};
+let S = JSON.parse(localStorage.getItem('hs'))||{ft1:'08:00',ft2:'18:00',ct1:'20:00',ct2:'21:30',intOn:false,intM:30,cintOn:false};
+
+function sd(){localStorage.setItem('hd',JSON.stringify(D1))}
+function ss(){localStorage.setItem('hs',JSON.stringify(S))}
+function ts(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fd(ds){const d=new Date(ds);return (d.getMonth()+1)+'月'+d.getDate()+'日 周'+D[d.getDay()]}
+function gmd(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),c=new Date(y,m+1,0).getDate();return Array.from({length:c},(_,i)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(i+1).padStart(2,'0'))}
+function gwr(){const n=new Date(),d=n.getDay();return Array.from({length:7},(_,i)=>{const x=new Date(n);x.setDate(n.getDate()-((d===0?7:d)-(7-i)%7));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})}
+function td(t){D1[t]||(D1[t]={});sd();renderAll();updateTL()}
+function cs(k,ds){let c=0;const d=new Date(ds);for(let i=1;i<=365;i++){const x=new Date(d);x.setDate(d.getDate()-i);const s=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');if(D1[s]&&D1[s][k])c++;else break}return c}
+
+// === Timers ===
+let T1=null,T2=null;
+function st(){
+    T1&&clearInterval(T1);T2&&clearInterval(T2);
+    if(S.intOn){const m=parseInt(S.intM)||30;T1=setInterval(()=>{const t=ts();if(!D1[t]||!D1[t].fitness)showToast('⏰ 该健身啦！已经'+m+'分钟没动了 💪')},m*60*1000)}
+    if(S.cintOn)T2=setInterval(()=>{const t=ts();if(!D1[t]||!D1[t].caligraphy)showToast('⏰ 该练字啦！休息够了写一写 🖊️')},60*60*1000);
+    window._r&&clearInterval(window._r);
+    window._r=setInterval(cr,60000);cr()
+}
+function cr(){
+    const n=new Date(),t=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),tdy=ts();
+    if((S.ft1===t||S.ft2===t)&&(!D1[tdy]||!D1[tdy].fitness))showToast('💪 该健身啦！动起来 💪');
+    if((S.ct1===t||S.ct2===t)&&(!D1[tdy]||!D1[tdy].caligraphy))showToast('🖊️ 该练字啦！静下心来写一写 🖊️')
+}
+
+// === UI ===
+function renderDateStrip(){
+    const s=document.getElementById('dateStrip'),md=gmd(),t=ts();
+    s.innerHTML=md.map(d=>{
+        const dd=D1[d]||{},date=new Date(d),it=d===t,ip=d<t,df=dd.fitness,dc=dd.caligraphy,hd=df||dc;
+        let c='date-item';if(it)c+=' today';if(ip&&hd)c+=' past-done';
+        return `<div class="${c}" onclick="selectDate('${d}')" data-d="${d}"><div class="dw">${D[date.getDay()]}</div><div class="dn">${date.getDate()}</div><div class="dt" style="background:${hd?(df&&dc?'#2ecc71':'#f39c12'):'#666'}"></div></div>`
+    }).join('');
+    document.querySelector('.date-item.today')?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})
+}
+
+function selectDate(ds){
+    document.querySelectorAll('.date-item').forEach(e=>e.classList.remove('active'));
+    const el=document.querySelector(`.date-item[data-d="${ds}"]`);
+    if(el)el.classList.add('active');
+    renderHabits(ds);document.getElementById('dateLabel').textContent=fd(ds)
+}
+
+function renderHabits(ds){
+    const c=document.getElementById('habitCards'),dd=D1[ds]||{},t=ts();
+    c.innerHTML=Object.entries(H).map(([k,v])=>{
+        const ch=!!dd[k],st=dd[k+'_tag']||'',dur=dd[k+'_dur']||0,sk=cs(k,ds);
+        return `<div class="habit-card ${v.tp}"><div class="tr"><div class="lf"><div class="ic">${v.ic}</div><div><div class="nm">${v.nm}</div><div class="sk">🔥 连续 <strong>${sk}</strong> 天</div></div></div><button class="ck ${ch?'done':''}" onclick="toggleH('${k}','${ds}')">${ch?'✓':''}</button></div>${ds===t?`<div class="dr">${v.tags.map(tg=>`<div class="dtag ${st===tg?'sel':''}" onclick="selTag('${k}','${tg}','${ds}')">${tg}</div>`).join('')}</div><div class="durr"><label>⏱️ 时长</label><input type="range" min="0" max="120" value="${dur}" step="5" oninput="updDur('${k}','${ds}',this.value)" onchange="svDur('${k}','${ds}',this.value)"><span class="vl">${dur>0?dur+'min':'--'}</span></div>`:''}</div>`
+    }).join('')
+}
+
+function toggleH(k,ds){D1[ds]||(D1[ds]={});D1[ds][k]=!D1[ds][k];if(!D1[ds][k]){D1[ds][k+'_dur']=0;D1[ds][k+'_tag']=''}sd();renderAll();updateTL()}
+
+function selTag(k,tg,ds){D1[ds]||(D1[ds]={});D1[ds][k+'_tag']=D1[ds][k+'_tag']===tg?'':tg;if(!D1[ds][k])D1[ds][k]=true;sd();renderAll()}
+
+function updDur(k,ds,v){D1[ds]||(D1[ds]={});D1[ds][k+'_dur']=parseInt(v);event.target.nextElementSibling.textContent=v>0?v+'min':'--'}
+
+function svDur(k,ds,v){D1[ds]||(D1[ds]={});D1[ds][k+'_dur']=parseInt(v);sd()}
+
+// === Stats ===
+function renderStats(){
+    const md=gmd();
+    let fd=0,cd=0,fh=0,ch=0;
+    md.forEach(d=>{
+        const dd=D1[d];
+        if(dd){
+            if(dd.fitness){fd++}
+            if(dd.caligraphy){cd++}
+            fh+=(dd.fitness&&!isNaN(dd.fitness_dur)?dd.fitness_dur:0);
+            ch+=(dd.caligraphy&&!isNaN(dd.caligraphy_dur)?dd.caligraphy_dur:0);
+        }
+    });
+    document.getElementById('sFd').textContent=fd;
+    document.getElementById('sCd').textContent=cd;
+    document.getElementById('sFh').textContent=(fh/60).toFixed(1);
+    document.getElementById('sCh').textContent=(ch/60).toFixed(1)
+}
+
+// === Chart ===
+function renderChart(){
+    const wd=gwr(),cg=document.getElementById('weeklyChart');
+    const maxVal=Math.max(...wd.map(d=>{const dd=D1[d];return(dd?.fitness?1:0)+(dd?.caligraphy?1:0)}),1);
+    cg.innerHTML=wd.map(d=>{
+        const dd=D1[d]||{},df=dd.fitness?1:0,dc=dd.caligraphy?1:0,date=new Date(d);
+        const hf=Math.round((df/(maxVal||1))*100),hc=Math.round((dc/(maxVal||1))*100);
+        return `<div class="cbw"><div style="display:flex;gap:2px;width:100%;justify-content:center;align-items:flex-end;flex:1"><div class="cb c" style="height:${hc}%"></div><div class="cb f" style="height:${hf}%"></div></div><div class="dl">${D[date.getDay()]}</div></div>`
+    }).join('')
+}
+
+// === Timeline ===
+function updateTL(){
+    const tl=document.getElementById('timelineList');
+    const entries=[];
+    Object.entries(D1).forEach(([d,dd])=>{
+        if(dd.fitness)entries.push({date:d,type:'fitness',icon:'💪',dur:dd.fitness_dur||0,tag:dd.fitness_tag||'健身'});
+        if(dd.caligraphy)entries.push({date:d,type:'cali',icon:'🖊️',dur:dd.caligraphy_dur||0,tag:dd.caligraphy_tag||'练字'})
+    });
+    entries.sort((a,b)=>b.date.localeCompare(a.date));
+    if(entries.length===0){
+        tl.innerHTML='<div class="empty-state"><div class="big">📋</div>还没有打卡记录<br>开始你的第一次吧！</div>';return
+    }
+    tl.innerHTML=entries.slice(0,50).map(e=>{
+        const c=e.type==='fitness'?'f':'c',t=e.dur?`${Math.round(e.dur)}min`:'',date=new Date(e.date);
+        const timeStr=String(date.getMonth()+1)+'月'+date.getDate()+'日';
+        return `<div class="tli"><div class="tlii ${c}">${e.icon}</div><div class="tlif"><div class="tlt">${e.tag}</div><div class="tlsb">${t||'已打卡'}</div></div><div class="tltm">${timeStr}</div></div>`
+    }).join('')
+}
+
+// === Settings ===
+function openSettings(){
+    document.getElementById('ft1').value=S.ft1;
+    document.getElementById('ft2').value=S.ft2;
+    document.getElementById('ct1').value=S.ct1;
+    document.getElementById('ct2').value=S.ct2;
+    document.getElementById('intervalMin').value=S.intM||30;
+    document.getElementById('intervalToggle').className='toggle'+(S.intOn?' on':'');
+    document.getElementById('caliIntervalToggle').className='toggle'+(S.cintOn?' on':'');
+    document.getElementById('settingsModal').classList.add('s')
+}
+function closeSettings(){document.getElementById('settingsModal').classList.remove('s')}
+function toggleInt(){
+    S.intOn=!S.intOn;document.getElementById('intervalToggle').className='toggle'+(S.intOn?' on':'');ss()
+}
+function toggleCInt(){
+    S.cintOn=!S.cintOn;document.getElementById('caliIntervalToggle').className='toggle'+(S.cintOn?' on':'');ss()
+}
+function saveSettings(){
+    S.ft1=document.getElementById('ft1').value;
+    S.ft2=document.getElementById('ft2').value;
+    S.ct1=document.getElementById('ct1').value;
+    S.ct2=document.getElementById('ct2').value;
+    S.intM=parseInt(document.getElementById('intervalMin').value)||30;
+    ss();st();closeSettings();showToast('✅ 设置已保存')
+}
+
+// === Navigation ===
+function switchTab(t){
+    document.querySelectorAll('.tabs').forEach(el=>el.classList.add('h'));
+    document.getElementById('tab-'+t).classList.remove('h');
+    document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.remove('a'));
+    document.getElementById('nav'+t.charAt(0).toUpperCase()+t.slice(1)).classList.add('a');
+    if(t==='timeline')updateTL()
+}
+
+// === Toast ===
+function showToast(msg){
+    const t=document.getElementById('toast');
+    t.textContent=msg;t.classList.add('s');
+    setTimeout(()=>t.classList.remove('s'),3000)
+}
+
+// === Render All ===
+function renderAll(){
+    renderDateStrip();selectDate(ts());renderStats();renderChart()
+}
+
+// === Init ===
+renderAll();st();updateTL()
+</script>
+</body>
+</html>
